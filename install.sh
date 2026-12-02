@@ -13,7 +13,9 @@ set -euo pipefail
 # plus bashOutputMaxChars=30000 (a valid command result over 30k characters
 # arrives as a file path + 2k preview instead of flooding the context; 2.1.261+) and
 # bashEditDiffEnabled=true (the transcript records which files each Bash
-# command changed, in every permission mode; /analyze-arcs reads it; 2.1.269+).
+# command changed, in every permission mode; /analyze-arcs reads it; 2.1.269+) and
+# autoCompactWindow=600000 (auto-compaction near 567k, behind the pipeline's
+# ~500k handoff, instead of the 1M models' default near 367k; 2.1.334+).
 # The master model (settings "model" + "modelSettings") is written only on an
 # explicit --master answer; with no flag it is left alone and a one-line notice
 # points at the recommendation when your settings don't already match it —
@@ -339,6 +341,8 @@ if d.get("bashOutputMaxChars") == 64000:   # the kit's earlier value; a user's o
 d.setdefault("bashOutputMaxChars", ex["bashOutputMaxChars"])
 # Changed-file record on every Bash result, in every permission mode (analyze-arcs reads it; 2.1.269+).
 d.setdefault("bashEditDiffEnabled", ex["bashEditDiffEnabled"])
+# Auto-compaction behind the pipeline's ~500k handoff, not at the 1M models' default near 367k (2.1.334+).
+d.setdefault("autoCompactWindow", ex["autoCompactWindow"])
 # Master model — written only on an explicit --master answer (it overwrites: the user chose).
 # Effort goes per model — a top-level effortLevel does not reach Opus 5.5, and
 # CLAUDE_CODE_EFFORT_LEVEL would override the agents' frontmatter effort. A
@@ -499,7 +503,7 @@ for label, event, matcher, path, timeout in (
     warning = register_hook(event, matcher, path, timeout)
     (skipped_hooks if warning else installed_hooks).append((label, warning))
 
-merged_desc = " + ".join(["env"] + master_written + ["worktree.baseRef", "bashOutputMaxChars", "bashEditDiffEnabled"])
+merged_desc = " + ".join(["env"] + master_written + ["worktree.baseRef", "bashOutputMaxChars", "bashEditDiffEnabled", "autoCompactWindow"])
 json.dump(d, open(settings, "w"), indent=2)
 for warning in master_warnings:
     print(f"  WARNING: {warning}.")

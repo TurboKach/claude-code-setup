@@ -15,7 +15,9 @@
 # stdout is injected into the session's context, so this prints one line when
 # the skill was loaded and nothing otherwise. Fail-open: any error, a missing
 # python3 or an unreadable transcript prints nothing. Always exit 0, stderr
-# silenced.
+# silenced. Inside a subagent (stdin carries agent_id) it prints nothing: the
+# reminder is for the master, and a subagent's hook input may name the main
+# session's transcript.
 set -u
 python3 -I -c '
 import json, sys
@@ -39,7 +41,7 @@ def loaded(path):
 
 try:
     event = json.load(sys.stdin)
-    if event["source"] == "compact" and loaded(event["transcript_path"]):
+    if event["source"] == "compact" and not event.get("agent_id") and loaded(event["transcript_path"]):
         print("This session loaded the feature-workflow skill before the compaction, and compaction can drop its text: invoke the skill again before the next pipeline step.")
 except Exception:
     pass

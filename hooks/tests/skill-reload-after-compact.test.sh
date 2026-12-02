@@ -55,6 +55,9 @@ expect_silent "compact + no Skill call -> silent" "$(input compact "$without")"
 mention="$TMP/mention.jsonl"; printf '%s\n%s\n%s\n%s\n' "$USER_MENTION" "$OTHER_SKILL" "$TOOL_RESULT" "$NOT_TOOL_USE" > "$mention"
 expect_silent "compact + mentions only (user text, other skill, tool result, non-tool_use block) -> silent" "$(input compact "$mention")"
 
+expect_silent "compact + Skill call inside a subagent (agent_id) -> silent" \
+  "$(printf '{"session_id":"s1","transcript_path":"%s","cwd":"/tmp","source":"compact","agent_id":"agent-abc123","agent_type":"step-executor"}' "$with")"
+
 for s in startup resume clear fork; do
   expect_silent "source $s + Skill call -> silent" "$(input "$s" "$with")"
 done

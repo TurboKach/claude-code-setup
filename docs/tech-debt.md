@@ -33,3 +33,4 @@ Maintenance rules:
 - **`skills/analyze-arcs` — no escape-rate metric for per-step codex rounds** — count stage-5 P0/P1 that slipped past their step's review, to judge per-step rounds on value → docs/todos/escape-rate-metric.md
 - **Deferred from the pipeline-gaps arc** — Analyzer blind spots and limits; stage-5 check-in vs the 5,000-token compaction cut; auto-mode push ask; doctrine gaps → docs/todos/deferred-pipeline-gaps-arc.md
 - **`global/`, `skills/*/SKILL.md`, `agents/*.md` — no line-test + provenance pass over the instruction text** — cut recaps, version stamps and measurement tails; split by file group, judge cuts for the Sonnet-read agent files → docs/todos/doctrine-line-test-pass.md
+- **`skills/feature-workflow/SKILL.md:110` — codex verdict files live in the session scratchpad, which can be cleared** — moved only the handoff brief out (2.1.325); verdicts are read in-session, no failure seen → docs/todos/feature-workflow-scratchpad-verdict-files.md
