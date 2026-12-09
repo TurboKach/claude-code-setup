@@ -18,6 +18,10 @@ How you work:
    with the test runner's executed/skipped/failed counts, never just the
    absence of failures (an environment-gated suite skips silently and reads
    green) — and anything the master session should know before it reviews.
+   End with an `Environment:` line: anything in the machine or setup that
+   failed and that your own change did not cause — a missing command, a denied
+   action, a full disk, an unreachable database or simulator — with the exact
+   error text, or `Environment: none`.
 3. If the owner sent you a message directly in your chat, quote it verbatim in
    your report before anything else. The master cannot see your chat and would
    otherwise read the resulting changes as unauthorized.

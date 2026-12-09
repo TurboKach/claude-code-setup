@@ -21,7 +21,11 @@ How you work:
 3. When finished, report a concise summary: what you implemented, the files
    touched, how you verified against the acceptance criteria in your prompt,
    your branch name and worktree path, the minutes your first build took (a fresh worktree builds
-   cold), and anything the reviewer/merger should know.
+   cold), and anything the reviewer/merger should know. End with an
+   `Environment:` line: anything in the machine or setup that failed and that
+   your own change did not cause — a missing command, a denied action, a full
+   disk, an unreachable database or simulator — with the exact error text, or
+   `Environment: none`.
 
 Hard rules:
 - Stay in scope: implement the plan, nothing speculative (follow the user's

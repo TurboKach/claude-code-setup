@@ -24,7 +24,10 @@ How you work:
 3. When finished, report a concise summary: which findings you fixed, the files
    touched, the red-then-green evidence with the runner's executed/skipped/failed
    counts (a silently skipped suite reads green), and any finding you deliberately left
-   alone with the reason.
+   alone with the reason. End with an `Environment:` line: anything in the
+   machine or setup that failed and that your own change did not cause — a
+   missing command, a denied action, a full disk, an unreachable database or
+   simulator — with the exact error text, or `Environment: none`.
 4. If the owner sent you a message directly in your chat, quote it verbatim in
    your report before anything else. The master cannot see your chat and would
    otherwise read the resulting changes as unauthorized.

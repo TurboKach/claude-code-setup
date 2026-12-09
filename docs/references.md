@@ -3,7 +3,7 @@
 Sources this kit's doctrine is built on. Facts you can't infer from the code —
 not a reading list.
 
-> **Doctrine validated against Claude Code v2.1.334 — 2026-12-02.**
+> **Doctrine validated against Claude Code v2.1.340 — 2026-12-09.**
 > Re-check when `claude --version` has moved: read the changelog from the stamped
 > version forward, decide what it means for the pipeline, then re-stamp this line.
 > The claims in *Harness* below are version-dependent; the rest are not.
@@ -59,7 +59,7 @@ frontmatter, worktrees, permissions) comes from here and nowhere else.
 | A background subagent's foreground shell command is moved to the background once it has run 3 minutes, whatever `timeout` the call passes — a `timeout 600` wait was moved too — and a completion notice follows — changelog 2.1.318; measured with a `step-executor` on 2.1.321 | 2.1.318 | `agents/*.md` wait bullet, `hooks/subagent-no-background.sh` deny texts, `global/CLAUDE.md` watchdog, `skills/feature-workflow/SKILL.md` codex run |
 | A `SessionStart` group with matcher `compact` runs after auto or manual compaction, and its stdout reaches Claude — docs `hooks` | 2.1.321 | `hooks/skill-reload-after-compact.sh`, `settings.example.json` |
 | Settings hooks also run inside subagents, with `agent_id` and `agent_type` in the input (post-compaction `SessionStart` too, since 2.1.323) — docs `hooks`; whose transcript a subagent's `SessionStart` names in `transcript_path` is not documented | 2.1.323 | `hooks/skill-reload-after-compact.sh` (silent when `agent_id` is set) |
-| On 1M-context models (Opus 4.7+, Sonnet 5+, Fable, Haiku 5.5) the default `auto` window is 400K: compaction runs near 367K, before a ~500k handoff; `autoCompactWindow` (capped at the model's window, overridden by a per-model `/autocompact` value, `--autocompact` and `CLAUDE_CODE_AUTO_COMPACT_WINDOW`) sets it for every model, and compaction then runs ~33k below it — docs `model-config` "Compaction near 400K on a 1M model", `settings-reference`. A Desktop session follows its bundled Claude Code version; whether a Desktop Project thread honors the user-settings key is unverified | 2.1.334 | `settings.example.json`, `install.sh` (`autoCompactWindow: 600000`) |
+| On 1M-context models (Opus 4.7+, Sonnet 5+, Fable, Haiku 5.5) the default `auto` window is 400K: compaction runs near 367K; `autoCompactWindow` (capped at the model's window, overridden by a per-model `/autocompact` value, `--autocompact` and `CLAUDE_CODE_AUTO_COMPACT_WINDOW`) sets it for every model, and compaction then runs ~33k below it — docs `model-config` "Compaction near 400K on a 1M model", `settings-reference`. A Desktop session follows its bundled Claude Code version; Desktop Project threads honor the user-settings key (threads on a bundled 2.1.335 compacted at 567–570k) | 2.1.334 | `settings.example.json`, `install.sh` (`autoCompactWindow: 600000`) |
 
 ## Model behavior — what the pipeline is tuned against
 

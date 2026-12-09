@@ -158,7 +158,7 @@ to 30000 so a valid command result over 30k characters arrives as a file path
 plus a 2k preview instead of flooding the context, and `bashEditDiffEnabled` to true so the
 transcript records which files each Bash command changed (`/analyze-arcs`
 reads it), and `autoCompactWindow` to 600000 so a session auto-compacts near 567k,
-behind the pipeline's ~500k handoff, not at the 1M models' default near 367k. The master model is whatever they answered in Step 1 — `install.sh`
+not at the 1M models' default near 367k. The master model is whatever they answered in Step 1 — `install.sh`
 writes `model` / `modelSettings` only for *Opus 5.5 at xhigh* or a typed model,
 and warns if `ANTHROPIC_MODEL` is set, since that outranks the settings `model`.
 Hooks are read at
