@@ -117,6 +117,7 @@ is merged, and there is no pane or process to tear down.
      open decisions, per feature-workflow's Plan shape block
    → codebase discovery goes to explorer subagents (Sonnet, read-only), which
      return summaries; the lead reads no product file itself in plan mode
+     unless the owner's own message in the session names it
    → the LEAD spawns plan-reviewer (read-only) to validate the plan
      against the code, revises the plan file itself for any blocking finding,
      resolves the open decisions with one AskUserQuestion, then calls
