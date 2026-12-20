@@ -3,7 +3,7 @@
 Sources this kit's doctrine is built on. Facts you can't infer from the code —
 not a reading list.
 
-> **Doctrine validated against Claude Code v2.1.346 — 2026-12-14.**
+> **Doctrine validated against Claude Code v2.1.353 — 2026-12-20.**
 > Re-check when `claude --version` has moved: read the changelog from the stamped
 > version forward, decide what it means for the pipeline, then re-stamp this line.
 > The claims in *Harness* below are version-dependent; the rest are not.
@@ -27,7 +27,7 @@ frontmatter, worktrees, permissions) comes from here and nowhere else.
 |---|---|---|
 | `CLAUDE_CODE_ENABLE_TODO_TOOLS=1` required for the task tools (2.1.268 restates it: without it they are offered only on Claude 3.x, Opus 4.0–4.7, Sonnet 4.0–4.6, Haiku 4.5) | 2.1.233 | `settings.example.json` |
 | Teammate-model `/config` setting removed | 2.1.234 | `global/CLAUDE.md` |
-| Subagent concurrency caps at 20 | 2.1.217 | `global/CLAUDE.md`, `skills/agent-teams/` |
+| Subagents running at once in a session: default 64 (32 with 4 GB of memory or less); `CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS` sets another | 2.1.349 | `global/CLAUDE.md`, `skills/agent-teams/` |
 | A `maxTurns` stop returns partial output, resumable via `SendMessage` | 2.1.246 | `global/CLAUDE.md` |
 | `CLAUDE_CODE_SUBAGENT_MODEL` is a default; pins and agent `model:` win | 2.1.251 | `settings.example.json`, `global/CLAUDE.md` |
 | Claude Fable 5.2 is the default `fable` model (Fable 5.1 before 2.1.321); the alias is deliberately unpinned | 2.1.321 | `README.md` |
