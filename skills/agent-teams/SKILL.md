@@ -163,6 +163,8 @@ one AskUserQuestion first, then present the plan and wait. Delegated approval
 ("approve it yourself") follows the AFK gate's two branches in global CLAUDE.md:
 skip plan mode if not yet in it; otherwise get the owner's click or Shift+Tab
 before they leave.
+In a Projects thread, the questions and the approval go through the thread's
+channel instead of plan mode (global CLAUDE.md → "Where you run").
 After the plan is approved, executors run, review runs, and the merger lands work
 and reports completion.
 ```
