@@ -288,6 +288,21 @@ def records(p):
         try: yield json.loads(line)
         except Exception: continue
 
+def last_message(p):
+    """Epoch time of the last user/assistant message in a transcript, read from the end; None when it holds none.
+    The file's mtime is no substitute: Claude Code appends bookkeeping records later, and old files get touched."""
+    size, step = os.path.getsize(p), 1 << 16
+    while True:
+        with open(p, 'rb') as f:
+            f.seek(max(0, size - step)); lines = f.read().split(b'\n')
+        for line in reversed(lines if step >= size else lines[1:]):   # a partial first line is read whole on the next, larger pass
+            try: d = json.loads(line)
+            except Exception: continue
+            if isinstance(d, dict) and d.get('type') in ('user', 'assistant') and d.get('timestamp'):
+                return ts(d['timestamp']).replace(tzinfo=dt.timezone.utc).timestamp()
+        if step >= size: return None
+        step *= 8
+
 def result_ids(c):
     """The tool_use ids of the tool_result blocks in a user message's content."""
     return [x.get('tool_use_id') for x in c if isinstance(x, dict) and x.get('type') == 'tool_result'] if isinstance(c, list) else []
@@ -413,6 +428,11 @@ def cap_flags(subs, caps):
     seen = {s['file'][6:-6] for s in subs}
     return flags + [f"subagent agent-{aid[:8]} hit its turn cap{n_x(n)} (no transcript file)" for aid, n in caps.items() if aid not in seen]
 
+def spawn_id(p):
+    """The id of the Agent call that started a subagent, from the meta.json beside its transcript."""
+    try: return json.load(open(p[:-6] + '.meta.json')).get('toolUseId')
+    except Exception: return None
+
 def scan_subagents(session_dir, caps):
     rows = []
     for p in sorted(glob.glob(os.path.join(session_dir, 'subagents', '*.jsonl'))):
@@ -420,7 +440,7 @@ def scan_subagents(session_dir, caps):
         calls, writes = {}, []   # calls: tool_use id -> (tool, path, start) of an Edit/Write/Bash; writes: (path, start, end) once the result is back
         for d in records(p):
             T = d.get('timestamp')
-            if T: first = first or T; last = T
+            if T and d.get('type') in ('user', 'assistant'): first = first or T; last = T   # other records can carry an earlier or later time
             c = (d.get('message') or {}).get('content')
             if d.get('type') == 'assistant':
                 turns += 1
@@ -437,7 +457,7 @@ def scan_subagents(session_dir, caps):
                     if not call or not (call[2] and T): continue   # a write with no tool_result, or no clock, is not proven
                     paths = bash_changed(d.get('toolUseResult')) if call[0] == 'Bash' else ([] if x.get('is_error') else [call[1]])
                     writes += [(f, call[2], T) for f in paths if f]
-        rows.append(dict(file=os.path.basename(p), first=first, last=last, turns=turns, models=','.join(sorted(models)), err=err, kb=kb, capped=caps.get(os.path.basename(p)[6:-6], 0), writes=writes))
+        rows.append(dict(file=os.path.basename(p), spawn=spawn_id(p), first=first, last=last, turns=turns, models=','.join(sorted(models)), err=err, kb=kb, capped=caps.get(os.path.basename(p)[6:-6], 0), writes=writes))
     return rows
 
 def exclude_bash_writes(r, subs):
@@ -560,7 +580,7 @@ def resolve_path_call_semantic(sessions, workers=8):
             # else: a real "no" -- stays pending for the next round's candidate
 
 def find_masters(projects_dir, since, min_kb):
-    """(masters, skipped, aside): one (transcript, session dir, subagent count) per session id, oldest first; how many other `<id>.jsonl`
+    """(masters, skipped, aside), of the sessions whose last message is not before `since`: one (transcript, session dir, subagent count) per session id, oldest first; how many other `<id>.jsonl`
     copies were left out; how many set-aside `<id>.orphaned-<stamp>-<suffix>.jsonl` copies passed the filters, used or not.
     The session id is the file name up to its first dot. Of the exact `<id>.jsonl` copies the largest wins (a shorter one is an older
     snapshot), then the lexicographically last project dir. A set-aside copy is a previous transcript of its session: it is read only for
@@ -570,7 +590,7 @@ def find_masters(projects_dir, since, min_kb):
     live = {stem(p) for p in paths if os.path.basename(p) == stem(p) + '.jsonl'}   # ids with a live transcript, before the window and size filters
     best, copies, aside = {}, 0, 0
     for p in paths:
-        if os.path.getmtime(p) < since: continue
+        if os.path.getmtime(p) < since or (last_message(p) or since) < since: continue
         sid = stem(p); sd = os.path.join(os.path.dirname(p), sid); exact = os.path.basename(p) == sid + '.jsonl'
         nsub = len(glob.glob(os.path.join(sd, 'subagents', '*.jsonl'))); size = os.path.getsize(p)
         if size < min_kb * 1024 and nsub == 0: continue
@@ -648,8 +668,9 @@ def main():
         flags_all += [(proj, sid, f) for f in flags]
         if r['spawns']:
             L += ['', '| spawn | type | model | desc | turns | min | KB | model seen |', '|---|---|---|---|---|---|---|---|']
-            subs_by_time = sorted(subs, key=lambda s: s['first'] or '')
-            for s, sub in zip(r['spawns'], subs_by_time + [None] * len(r['spawns'])):
+            by_spawn = {s['spawn']: s for s in subs if s['spawn']}
+            for s in r['spawns']:
+                sub = by_spawn.get(s['id'])
                 if sub: L.append(f"| {s['t'][11:16]} | {s['type']} | {s['model']} | {s['desc']} | {sub['turns']} | {mins(sub['first'], sub['last'])} | {sub['kb']} | {sub['models']} |")
                 else: L.append(f"| {s['t'][11:16]} | {s['type']} | {s['model']} | {s['desc']} | | | | (no transcript matched) |")
         if r['codex']:

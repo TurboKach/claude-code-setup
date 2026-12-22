@@ -114,8 +114,10 @@ the master's view of it.
 `--min-kb 150` skips small sessions unless they spawned subagents; lower it to see one-shots.
 Codex run minutes come from the log file's birth and modification times, so a run whose
 `--out` was reused or deleted reads `?`. Spawn rows are matched to subagent transcripts by
-order of start time; a spawn that died before writing a transcript shifts the rows after it —
-compare the `model seen` column with the pin when that happens.
+the id of the `Agent` call, read from the `meta.json` beside each transcript; a spawn with no such
+transcript reads `(no transcript matched)`. A session is in the window when its last message is on or after
+`--since` (a file's modification time can be much later); one that spans the date is reported whole, earlier
+events and flags included.
 
 Summing tokens by hand: Claude Code writes one JSONL line per content block, each repeating the
 response's usage, so count each message id once. In subagent transcript lines whose `version` is

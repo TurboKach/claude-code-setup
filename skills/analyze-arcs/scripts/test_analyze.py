@@ -622,6 +622,53 @@ check("counted Bash write: candidates are cut at it", [c['text'] for c in r_in['
 check("plan_span_end skips an excluded entry",
       analyze.plan_span_end(t(0), [], [], [dict(t=t(5), file=SRC, error=False, excluded='x')], [], t(20)), t(20))
 
+# --- the session window: the last message decides, not the file's modification time ---
+def msg(kind, stamp, **extra): return json.dumps(dict(type=kind, timestamp=stamp, message=dict(content='x'), **extra)) + '\n'
+SINCE = analyze.dt.datetime(2026, 12, 14, tzinfo=analyze.dt.timezone.utc).timestamp()
+with tempfile.TemporaryDirectory() as root:
+    write_session(root, '-p', 'old.jsonl', msg('user', '2026-12-10T09:00:00.000Z'))
+    write_session(root, '-p', 'late-record.jsonl', msg('assistant', '2026-12-11T15:07:17.856Z') + msg('attachment', '2026-12-14T04:58:20.565Z'))
+    write_session(root, '-p', 'spans.jsonl', msg('user', '2026-12-12T09:00:00.000Z') + msg('assistant', '2026-12-14T00:00:01.000Z'))
+    write_session(root, '-p', 'long-tail.jsonl', msg('user', '2026-12-15T09:00:00.000Z') + json.dumps(dict(type='attachment', blob='y' * 200000)) + '\n')
+    check("window: a session whose last message is before --since is left out, a fresh mtime or a later bookkeeping record notwithstanding",
+          sorted(chosen(root, since=SINCE)[0]), ['-p/long-tail.jsonl', '-p/spans.jsonl'])
+
+# --- roster rows: a spawn is matched to its transcript by the Agent call's id, never by order ---
+def agent_use(T, i, kind): return dict(type='assistant', timestamp=T, message=dict(content=[dict(type='tool_use', id=i, name='Agent', input=dict(subagent_type=kind, model='sonnet', description=i, prompt='p'))]))
+def roster(transcripts, spawns):
+    """The roster rows main() writes: (description, turns, model seen) per spawn. transcripts: (file, spawn id or None, start, model, turns)."""
+    with tempfile.TemporaryDirectory() as root:
+        d = os.path.join(root, '-p', 'feed', 'subagents'); os.makedirs(d)
+        with open(os.path.join(root, '-p', 'feed.jsonl'), 'w') as f:
+            for x in spawns: f.write(json.dumps(x) + '\n')
+        for name, use, start, model, turns in transcripts:
+            with open(os.path.join(d, f'agent-{name}.jsonl'), 'w') as f:
+                for n in range(turns): f.write(json.dumps(dict(type='assistant', timestamp=t(start + n), message=dict(model=model, content=[]))) + '\n')
+            if use:
+                with open(os.path.join(d, f'agent-{name}.meta.json'), 'w') as f: json.dump(dict(toolUseId=use), f)
+        out = os.path.join(root, 'report.md')
+        argv, sys.argv = sys.argv, ['analyze.py', '--since', '2026-01-01', '--projects-dir', root, '--out', out, '--min-kb', '0']
+        try: analyze.main()
+        finally: sys.argv = argv
+        rows = [[c.strip() for c in l.strip('|\n').split('|')] for l in open(out) if l.startswith('| 00:')]
+        return [(r[3], r[4], r[7]) for r in rows]
+check("roster: a spawn that left no transcript and a nested agent's transcript shift nothing",
+      roster([('a', 'nested', 1, 'haiku', 9), ('b', 'step-2', 5, 'model-two', 2), ('c', 'step-3', 6, 'model-three', 3)],
+             [agent_use(t(0), 'step-1', 'step-executor'), agent_use(t(4), 'step-2', 'step-executor'), agent_use(t(5), 'step-3', 'fixer')]),
+      [('step-1', '', '(no transcript matched)'), ('step-2', '2', 'model-two'), ('step-3', '3', 'model-three')])
+check("roster: transcripts that start out of spawn order still land on their own rows",
+      roster([('a', 'one', 9, 'model-one', 1), ('b', 'two', 3, 'model-two', 2)], [agent_use(t(0), 'one', 'fixer'), agent_use(t(1), 'two', 'fixer')]),
+      [('one', '1', 'model-one'), ('two', '2', 'model-two')])
+check("roster: a transcript with no recorded spawn id is never guessed onto a row",
+      roster([('a', None, 1, 'model-one', 1)], [agent_use(t(0), 'one', 'fixer')]), [('one', '', '(no transcript matched)')])
+
+with tempfile.TemporaryDirectory() as sd:
+    os.makedirs(os.path.join(sd, 'subagents'))
+    with open(os.path.join(sd, 'subagents', 'agent-1.jsonl'), 'w') as f:
+        f.write(msg('attachment', '2026-12-18T01:00:00.000Z') + msg('user', '2026-12-18T03:00:00.000Z') + msg('assistant', '2026-12-18T03:04:00.000Z') + msg('system', '2026-12-18T05:00:00.000Z'))
+    row = analyze.scan_subagents(sd, {})[0]
+    check("roster: an agent's minutes run from its first message to its last, not from other records", analyze.mins(row['first'], row['last']), 4)
+
 # --- main(): one section per session id, the weekly.sh-parsed shapes, and the (shared) label ---
 with tempfile.TemporaryDirectory() as root:
     session = [user_str(t(0), 'Base directory for this skill: /x/feature-workflow'),
