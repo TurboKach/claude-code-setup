@@ -68,7 +68,7 @@ expect_model "recommended replaces a model without [1m]" "claude-some-pinned-mod
 expect_model "recommended sets an unset model" "" "$REC_MODEL"
 
 # Sonnet effort: filled in only where none is saved, never overridden.
-SUB_ID=claude-sonnet-5-5
+SUB_ID=claude-sonnet-5-6
 SUB_EFFORT="$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["modelSettings"][sys.argv[2]]["effortLevel"])' "$EXAMPLE" "$SUB_ID")"
 install "sonnet effort unset: filled in" "$REC_MODEL" ""
 [ "$(setting 'd["modelSettings"]["'$SUB_ID'"]["effortLevel"]')" = "$SUB_EFFORT" ] || fail "sonnet effort not filled in"
@@ -81,6 +81,39 @@ echo '{"modelSettings": {"'$SUB_ID'": {"effortLevel": "low"}}}' > "$home/setting
 CLAUDE_HOME="$home" bash "$REPO/install.sh" --master=recommended >/dev/null 2>&1 || fail "sonnet saved: install failed"
 [ "$(setting 'd["modelSettings"]["'$SUB_ID'"]["effortLevel"]')" = low ] || fail "saved sonnet effort was overridden"
 pass "sonnet effort saved: never overridden, even by --master=recommended"
+
+# A 5.5 effort carries over to 5.6: the user's own level, with any flag that
+# keeps the master, and never over a level already saved for 5.6.
+carry() {  # case, settings json, [flag] → installs into $home
+  home="$TMP/$1"; mkdir -p "$home"
+  echo "$2" > "$home/settings.json"
+  out="$(CLAUDE_HOME="$home" bash "$REPO/install.sh" ${3:+"$3"} 2>&1)" || fail "$1: install failed: $out"
+}
+expect_effort() {  # case, model id, want
+  got="$(setting 'd["modelSettings"]["'"$2"'"]["effortLevel"]')"
+  [ "$got" = "$3" ] || fail "$1: $2 effort $got, want $3"
+}
+OLD='{"model": "opus", "modelSettings": {"claude-opus-5-5": {"effortLevel": "high"}, "claude-sonnet-5-5": {"effortLevel": "low"}}}'
+for flag in "" --master=keep --master=dont-ask; do
+  carry "carry${flag}" "$OLD" "$flag"
+  expect_effort "carry $flag" claude-opus-5-6 high
+  expect_effort "carry $flag" claude-sonnet-5-6 low
+  expect_effort "carry $flag" claude-opus-5-5 high
+done
+pass "5.5 effort: carried to 5.6 with no flag, keep and dont-ask; the 5.5 entry stays"
+carry "carry-recommended" "$OLD" --master=recommended
+expect_effort "carry-recommended" claude-opus-5-6 "$REC_EFFORT"
+expect_effort "carry-recommended" claude-sonnet-5-6 low
+pass "5.5 effort: --master=recommended sets the master, keeps the user's Sonnet level"
+carry "carry-own" '{"model": "opus", "modelSettings": {"claude-opus-5-5": {"effortLevel": "xhigh"}, "claude-opus-5-6": {"effortLevel": "medium"}}}'
+expect_effort "carry-own" claude-opus-5-6 medium
+pass "5.5 effort: a level already saved for 5.6 wins"
+carry "carry-default" '{"model": "opus", "modelSettings": {"claude-opus-5-5": {"effortLevel": "'"$REC_EFFORT"'"}}}'
+printf '%s' "$out" | grep -q 'Recommended master:' && fail "carry-default: notice for a user already on the recommended effort"
+pass "5.5 effort: a user on the recommended level gets no notice"
+carry "carry-odd" '{"model": "opus", "modelSettings": {"claude-opus-5-5": "xhigh", "claude-sonnet-5-5": {"effortLevel": "low"}, "claude-sonnet-5-6": "odd"}}'
+[ "$(setting 'd["modelSettings"]["claude-opus-5-5"], d["modelSettings"]["claude-sonnet-5-6"]')" = "('xhigh', 'odd')" ] || fail "carry-odd: an unexpected shape was rewritten"
+pass "5.5 effort: an entry of an unexpected shape is left alone"
 
 # The subagent-no-background hook sits in one "Bash|Monitor" group: a fresh
 # install puts it there; an earlier install's "Bash" entry is moved as it is,

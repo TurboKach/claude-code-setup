@@ -39,7 +39,7 @@ it — so don't offer it as a deselectable option. Suggested:
    AskUserQuestion). Options:
    - *don't pin* *(recommended, the repo default — the alias follows whatever
      Anthropic ships as Opus)*
-   - `claude-opus-5-5` *(pinned, so a future Opus release won't change or
+   - `claude-opus-5-6` *(pinned, so a future Opus release won't change or
      re-price agent files saying `model: opus` until you move it)*
    - custom: any full model ID the user types (the "Other" answer)
 4. **Codex review model** — only if `CODEX_REVIEW_MODEL` isn't already in
@@ -54,9 +54,9 @@ it — so don't offer it as a deselectable option. Suggested:
    changing it later means editing `~/.claude/settings.json` by hand.
 5. **Master model** — always ask: the master is the session they open, which
    plans and coordinates. First show their current `model` and
-   `modelSettings.claude-opus-5-5.effortLevel` from `~/.claude/settings.json`
+   `modelSettings.claude-opus-5-6.effortLevel` from `~/.claude/settings.json`
    ("not set" where absent). Options:
-   - *Opus 5.5 at xhigh* *(recommended)*
+   - *Opus 5.6 at xhigh* *(recommended)*
    - *keep current, ask next time*
    - *don't ask again* *(keeps current; `/stack-update` stops asking until the
      recommendation changes)*
@@ -80,7 +80,7 @@ Translate the Step 1 answers into flags and run it once:
 - **Opus answer was *don't pin*, or the question was skipped because a pin
   already exists** → pass no `--opus-pin` (an existing value is never
   clobbered, except the kit's earlier `claude-opus-5` pin, which is removed).
-- **Opus answer was *claude-opus-5-5* or a custom ID** → `--opus-pin=<that id>`.
+- **Opus answer was *claude-opus-5-6* or a custom ID** → `--opus-pin=<that id>`.
 - **`~/.claude/CLAUDE.md` didn't exist** → pass no `--claude-md` flag (the
   default installs it).
 - **CLAUDE.md handling was *append*** → `--claude-md=append`.
@@ -94,7 +94,7 @@ Translate the Step 1 answers into flags and run it once:
   the kit's earlier `gpt-5.6-sol` / `gpt-6-sol` / `gpt-6.1-sol` / `gpt-5.6-luna`, which move to
   `gpt-6.2-sol` / `gpt-6.2-sol` / `gpt-6.2-sol` / `gpt-6-luna`).
 
-- **Master model answer was *Opus 5.5 at xhigh*** → `--master=recommended`.
+- **Master model answer was *Opus 5.6 at xhigh*** → `--master=recommended`.
 - **Master model answer was *keep current, ask next time*** → `--master=keep`.
 - **Master model answer was *don't ask again*** → `--master=dont-ask`.
 - **Master model answer was a typed `MODEL_ID[:EFFORT]`** → `--master=<what they typed>`.
@@ -159,7 +159,7 @@ plus a 2k preview instead of flooding the context, and `bashEditDiffEnabled` to 
 transcript records which files each Bash command changed (`/analyze-arcs`
 reads it), and `autoCompactWindow` to 600000 so a session auto-compacts near 567k,
 not at the 1M models' default near 367k. The master model is whatever they answered in Step 1 — `install.sh`
-writes `model` / `modelSettings` only for *Opus 5.5 at xhigh* or a typed model,
+writes `model` / `modelSettings` only for *Opus 5.6 at xhigh* or a typed model,
 and warns if `ANTHROPIC_MODEL` is set, since that outranks the settings `model`.
 Hooks are read at
 session start: the new hook takes effect in the next session, or after

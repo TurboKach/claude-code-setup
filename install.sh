@@ -21,6 +21,7 @@ set -euo pipefail
 # points at the recommendation when your settings don't already match it —
 # unless --master=dont-ask recorded that recommendation in
 # .claude-code-setup/master-dont-ask (a changed recommendation asks again).
+# An effort saved for Opus or Sonnet 5.5 is copied to 5.6 on every run, unless 5.6 has its own.
 # It also
 # installs four hooks: a SessionStart hook that checks once a day whether this
 # repo has moved past the SHA you installed (and stamps that SHA so the check
@@ -55,7 +56,8 @@ CLAUDE.md only if none exists yet, and leave the master model untouched.
   --master=recommended   Write settings.example.json's "model" (keeping a trailing [1m]
                          yours has) and each modelSettings.<id>.effortLevel,
                          overwriting existing values.
-  --master=keep          Leave "model" and "modelSettings" untouched (no notice this run).
+  --master=keep          Keep your "model" and saved efforts (no notice this run). As on every
+                         run, a 5.5 effort is copied to 5.6 where 5.6 has none.
   --master=dont-ask      Same as keep, and record the current recommendation in
                          .claude-code-setup/master-dont-ask so no-flag runs stop
                          printing the notice until the recommendation changes.
@@ -344,13 +346,25 @@ d.setdefault("bashEditDiffEnabled", ex["bashEditDiffEnabled"])
 # Auto-compaction near 567k, not at the 1M models' default near 367k (2.1.334+).
 d.setdefault("autoCompactWindow", ex["autoCompactWindow"])
 # Master model — written only on an explicit --master answer (it overwrites: the user chose).
-# Effort goes per model — a top-level effortLevel does not reach Opus 5.5, and
+# Effort goes per model — a top-level effortLevel does not reach Opus 5.5 or later, and
 # CLAUDE_CODE_EFFORT_LEVEL would override the agents' frontmatter effort. A
 # modelSettings that isn't the shape we expect is skipped with a warning, never rewritten.
 master_written, master_warnings = [], []
-# claude-sonnet-5-5 is the executors' and fixer's effort, not the master's: the master
+# Claude Code saves effort per model version, so a new release starts at its own default. Copy the
+# level saved for the earlier version; a level already saved for the new one is left alone, and the
+# old entry stays for sessions that still run the earlier model.
+saved = d.get("modelSettings")
+if isinstance(saved, dict):
+    for old, new in (("claude-opus-5-5", "claude-opus-5-6"), ("claude-sonnet-5-5", "claude-sonnet-5-6")):
+        level = saved[old].get("effortLevel") if isinstance(saved.get(old), dict) else None
+        if level and isinstance(saved.get(new, {}), dict) and "effortLevel" not in saved.get(new, {}):
+            saved.setdefault(new, {})["effortLevel"] = level
+            print(f"  kept your {old} effort for {new}: {level}")
+            if "modelSettings" not in master_written:
+                master_written.append("modelSettings")
+# claude-sonnet-5-6 is the executors' and fixer's effort, not the master's: the master
 # recommendation (notice, --master=recommended, dont-ask record) leaves it out.
-SUBAGENT_MODEL_ID = "claude-sonnet-5-5"
+SUBAGENT_MODEL_ID = "claude-sonnet-5-6"
 master_ms = {mid: cfg for mid, cfg in ex["modelSettings"].items() if mid != SUBAGENT_MODEL_ID}
 def set_effort(mid, effort):
     ms = d.setdefault("modelSettings", {})

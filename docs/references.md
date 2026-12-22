@@ -3,7 +3,7 @@
 Sources this kit's doctrine is built on. Facts you can't infer from the code —
 not a reading list.
 
-> **Doctrine validated against Claude Code v2.1.353 — 2026-12-20.**
+> **Doctrine validated against Claude Code v2.1.354 — 2026-12-22.**
 > Re-check when `claude --version` has moved: read the changelog from the stamped
 > version forward, decide what it means for the pipeline, then re-stamp this line.
 > The claims in *Harness* below are version-dependent; the rest are not.
@@ -42,16 +42,17 @@ frontmatter, worktrees, permissions) comes from here and nowhere else.
 | `BASH_DEFAULT_TIMEOUT_MS` is the timeout when Claude passes none (120000 out of the box); the ceiling is the larger of it and `BASH_MAX_TIMEOUT_MS`; a command past its timeout is auto-backgrounded unless it starts with `sleep` (that one is killed), pipelines and `git` compounds included — docs `env-vars`, `tools-reference` "Bash tool behavior"; every timed-out command in 2.1.289–2.1.314 transcripts was moved, none killed | 2.1.260 | `settings.example.json` (900000) |
 | Hook input carries `agent_id`/`agent_type` only inside a subagent, and settings.json `PreToolUse` hooks run before every tool a subagent uses — docs `hooks`, `sub-agents` | 2.1.260 | `hooks/subagent-no-background.sh` |
 | A background subagent keeps `Monitor` and `TaskStop` unless the definition's `tools:` list drops them — the kit's executor/fixer lists do, so the harness's "use Monitor" block message points at a tool they lack — docs `sub-agents` | 2.1.260 | `hooks/subagent-no-background.sh` rule B (the hand-rolled substitute is denied) |
-| `bashOutputMaxChars` sizes the inline ceiling for a valid Bash result and the read-back window together (default ~30,000, max 128,000; `BASH_MAX_OUTPUT_LENGTH` is then ignored; a failing result stays at ~10,000 with no file path) — docs `tools-reference` "Output limits" | 2.1.261 | `settings.example.json` (64000), `install.sh` |
+| `bashOutputMaxChars` sizes the inline ceiling for a valid Bash result and the read-back window together (default ~30,000, max 128,000; `BASH_MAX_OUTPUT_LENGTH` is then ignored; a failing result stays at ~10,000 with no file path) — docs `tools-reference` "Output limits" | 2.1.261 | `settings.example.json` (30000), `install.sh` |
 | `/skill-doctor` lists loaded skills that go unused and what they cost in context | 2.1.261 | nothing yet — lever, run it once per install |
 | The auto-mode system-prompt block tells the model to read and edit through Bash (`cat`, `sed`, heredocs, short scripts) instead of Read/Edit/Write — read from the binary, not in the changelog, present since at least 2.1.266 | ≤2.1.266 | `skills/analyze-arcs/scripts/analyze.py` reads the harness's changed-file record (the Edit/Write check alone is blind) |
 | `effort:` frontmatter on subagents, skills and commands was silently ignored on models whose default effort is pinned (Opus 4.7, Opus 4.8, Fable 5); honored from here | 2.1.267 | `agents/*.md` `effort:` lines |
 | `maxEffortLevel` (top-level or per model under `modelSettings`) caps effort on every provider; the lowest cap from any scope applies | 2.1.267 | nothing yet — lever |
 | A running session could silently switch to the organization's default model when another Claude Code process refreshed a stale model-access entry (fixed) — a `model seen` mismatch in an analyze-arcs report from before this is not evidence against the pins | 2.1.268 | `skills/analyze-arcs/SKILL.md` limits |
-| The `opus` alias resolves to Opus 5.5 when `ANTHROPIC_DEFAULT_OPUS_MODEL` is unset; the kit no longer pins it and `install.sh` removes its earlier `claude-opus-5` pin — docs `model-config` | 2.1.280 | `settings.example.json`, `install.sh` |
+| The `opus` alias resolves to Opus 5.6 when `ANTHROPIC_DEFAULT_OPUS_MODEL` is unset (on Enterprise, once an admin allows it); the kit no longer pins it and `install.sh` removes its earlier `claude-opus-5` pin — docs `model-config` | 2.1.354 | `settings.example.json`, `install.sh` |
 | The "Delivering work" system-prompt block (keep going, ambiguity calls) is gated on Fable 5.1 or a flag, not Opus 5.5 — read from the 2.1.280 binary, and absent from an Opus 5.5 session's prompt; a Fable 5.2 session carries the same guidance as a "# Finishing work" block (capability `fable_5_2_prompt_bundle`, seen in a 2.1.321 session) | 2.1.280 | `global/CLAUDE.md` keep-going line |
-| The `sonnet` alias resolves to Sonnet 5.5 (`claude-sonnet-5-5`), which runs at `medium` effort by default in Claude Code — changelog 2.1.284, claude.dev "Building with Claude Sonnet 5.5" (2026-09-28) | 2.1.284 | `agents/step-executor.md`, `agents/team-executor.md`, `agents/fixer.md`, `global/CLAUDE.md` |
-| A subagent's `effort:` frontmatter overrides the session level, and without it the subagent inherits the session's (docs `sub-agents`); the level a model runs at comes from `modelSettings.<id>.effortLevel` — a top-level `effortLevel` doesn't count for Opus 5.5 or later models — else the model default, `medium` for Sonnet 5.5 (docs `model-config`, "Adjust effort level") | 2.1.284 | `settings.example.json`, `install.sh`, `agents/*.md` |
+| The `sonnet` alias resolves to Sonnet 5.6 (`claude-sonnet-5-6`), which runs at `medium` effort by default — docs `model-config` | 2.1.354 | `agents/step-executor.md`, `agents/team-executor.md`, `agents/fixer.md`, `global/CLAUDE.md` |
+| A subagent's `effort:` frontmatter overrides the session level, and without it the subagent inherits the session's (docs `sub-agents`); the level a model runs at comes from `modelSettings.<id>.effortLevel` — a top-level `effortLevel` doesn't count for Opus 5.5 or later models — else the model default, `medium` for Opus and Sonnet 5.5 and later (docs `model-config`, "Adjust effort level") | 2.1.284 | `settings.example.json`, `install.sh`, `agents/*.md` |
+| A saved effort belongs to one model version: a level saved for Opus or Sonnet 5.5 does not apply to 5.6, which starts at `medium` — changelog 2.1.354; a fresh session ran `step-executor` on Sonnet 5.6 at `medium` with `high` saved for 5.5 | 2.1.354 | `install.sh` copies the 5.5 level to 5.6 |
 | In an unattended session (`-p`, Agent SDK, CI, cloud) a `run_in_background` Bash is stopped at its `timeout` — when the call passes none, the larger of 30 min (10 min in a `-p` run whose prompt is text) and `BASH_DEFAULT_TIMEOUT_MS`; max the larger of 2 h and `BASH_MAX_TIMEOUT_MS` — and Claude is notified; terminal, desktop app and VS Code sessions have no limit — changelog 2.1.288; the default read from the 2.1.285 binary | 2.1.288 | `skills/feature-workflow/SKILL.md` codex-run and full-suite launches |
 | `bashEditDiffEnabled`: the harness records the files a Bash command changed (git working tree, ≤200 absolute paths in the transcript's `toolUseResult.bashEditDiff.changedFiles`, also passed to PostToolUse Bash hooks); default on only in auto/bypass mode; never surfaced to the model; no record for a command that exits non-zero or runs `run_in_background` — read from the 2.1.269 binary and verified in a headless and an interactive session 2026-09-12 | 2.1.269 | `settings.example.json` (true, every mode), `skills/analyze-arcs/scripts/analyze.py` |
 | A Monitor call also fires `PreToolUse` hooks matched to `Bash`, as `tool_name: "Bash"` with only `{command, description}` — nothing in the input or the transcript tells it from a Bash call yet, and an `if: "Monitor"` condition never fires under a `Bash` matcher; a handler whose matcher covers both (`Bash|Monitor`) runs once, with `tool_name: "Monitor"` and `timeout_ms` — changelog 2.1.314; measured with headless probes on 2.1.316 | 2.1.314 | `settings.example.json`, `install.sh` (moves the hook out of a `Bash` group) |
@@ -67,6 +68,18 @@ Each entry carries the page's publish date, or the day the kit last read it
 when the page states none. The guides are revised as models ship, so an old
 *read* date means re-read before citing.
 
+- Prompting Claude Opus 5.6 *(read 2026-12-22)* —
+  <https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5-6>
+  Start at `medium`; levels are not equivalent to 5.5's. Checks its own work
+  more, can stop over another agent's objection, follows style rules literally.
+  Claude Code doesn't need the page's prompts.
+- Prompting Claude Sonnet 5.6 *(read 2026-12-22)* —
+  <https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-sonnet-5-6>
+  Start at `medium`; can leave failures and assumptions out of its reports.
+- Getting the most out of Opus 5.6, claude.dev *(published 2026-12-21)* —
+  <https://claude.dev/blog/getting-the-most-out-of-opus-5-6/>
+  Suggests Opus at `medium` for common features and bug fixes too; the kit
+  keeps Sonnet for well-scoped steps, as the model-selection docs do.
 - Prompting Claude Sonnet 5.5 *(read 2026-09-29)* —
   <https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-sonnet-5-5>
   Agentic coding and multistep tool use: start at `medium` for well-specified
@@ -115,7 +128,7 @@ when the page states none. The guides are revised as models ship, so an old
   detailed spec, outputs converge across levels and only wall time changes; the
   author implements at low and verifies at high, and names the brownfield bug fix
   as the high-effort case (reproduce first, check the test catches the bug).
-  Hence `fixer` at `high`; executors stay at `medium`.
+  The kit runs `fixer` and the executors at `high`.
 
 ## Patterns — priors and measured tradeoffs, not harness facts
 

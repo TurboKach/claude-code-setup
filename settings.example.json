@@ -8,10 +8,10 @@
   },
   "model": "opus",
   "modelSettings": {
-    "claude-opus-5-5": {
+    "claude-opus-5-6": {
       "effortLevel": "xhigh"
     },
-    "claude-sonnet-5-5": {
+    "claude-sonnet-5-6": {
       "effortLevel": "high"
     }
   },
