@@ -12,7 +12,7 @@
       "effortLevel": "xhigh"
     },
     "claude-sonnet-5-6": {
-      "effortLevel": "high"
+      "effortLevel": "medium"
     }
   },
   "worktree": {

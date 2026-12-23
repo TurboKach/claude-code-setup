@@ -362,7 +362,7 @@ if isinstance(saved, dict):
             print(f"  kept your {old} effort for {new}: {level}")
             if "modelSettings" not in master_written:
                 master_written.append("modelSettings")
-# claude-sonnet-5-6 is the executors' and fixer's effort, not the master's: the master
+# claude-sonnet-5-6 is the executors' effort, not the master's: the master
 # recommendation (notice, --master=recommended, dont-ask record) leaves it out.
 SUBAGENT_MODEL_ID = "claude-sonnet-5-6"
 master_ms = {mid: cfg for mid, cfg in ex["modelSettings"].items() if mid != SUBAGENT_MODEL_ID}
@@ -393,7 +393,7 @@ if master_mode in ("recommended", "model"):
         set_effort(mid, effort)
     if "ANTHROPIC_MODEL" in env or "ANTHROPIC_MODEL" in os.environ:
         master_warnings.append('ANTHROPIC_MODEL is set — it outranks the settings "model" field, so the master stays on it until you unset it')
-# Sonnet spawns (executors, fixer, unpinned) take their effort from this saved level — the agents carry no
+# Sonnet executors and unpinned spawns take their effort from this saved level — they carry no
 # effort: line. Set only where the user has none saved; a saved level or an unexpected shape is left alone.
 sub_effort = ex["modelSettings"][SUBAGENT_MODEL_ID]["effortLevel"]
 ms = d.setdefault("modelSettings", {})

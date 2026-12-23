@@ -128,7 +128,7 @@ when the page states none. The guides are revised as models ship, so an old
   detailed spec, outputs converge across levels and only wall time changes; the
   author implements at low and verifies at high, and names the brownfield bug fix
   as the high-effort case (reproduce first, check the test catches the bug).
-  The kit runs `fixer` and the executors at `high`.
+  The kit runs Sonnet executors at `medium` and `fixer` at `high`.
 
 ## Patterns — priors and measured tradeoffs, not harness facts
 
