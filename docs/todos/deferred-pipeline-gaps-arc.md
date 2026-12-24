@@ -44,16 +44,15 @@ Analyzer (`skills/analyze-arcs/scripts/analyze.py`, `timeline.py`):
 
 Harness drift:
 
-8. **`skills/feature-workflow/SKILL.md` (~37 KB) is far past the 5,000 tokens that compaction
-   re-attaches per invoked skill** (`skills.md:613`). A master that auto-compacts keeps the first
-   stages and loses Token discipline. Options: move the rules that must survive into the first 5,000
-   tokens or into `global/CLAUDE.md`, or shorten the skill.
-   The stage-5 round-5 check-in is part of this item. Its sentence starts about 17 KB into the ~37 KB
-   file (bytes/4 gives about 4.4k tokens against the 5,000 kept; an estimate, not a tokenizer count),
-   close to the cut, and "Truncation keeps the start of the file, so put the most important
-   instructions near the top of `SKILL.md`" (`context-window.md`). A compacted master that lost it
-   would run the loop with no instruction to ask at round 5. Options: also state the check-in in
-   `global/CLAUDE.md` (loaded every session; the same decision as item 3), or move the loop rules up.
+8. **Compaction keeps the whole `skills/feature-workflow/SKILL.md` today, but the docs do not promise it.**
+   Measured 2026-12-24 on the `invoked_skills` record in the transcripts: in all 34 compactions of pipeline
+   masters since 2026-12-14 (Claude Code 2.1.345–2.1.354) the full skill came back, 36,629–37,052 characters.
+   Up to 2.1.335, and in some sessions on 2.1.341, it was cut at 20,000 characters, which dropped the end of
+   stage 5 and Token discipline. One other skill was cut at exactly 60,000 characters on 2.1.353, so that
+   looks like the current limit. `skills.md` still says "keeping the first 5,000 tokens of each".
+   Nothing to move or shorten now. Keep the file under 60,000 characters, and measure the record again after
+   a harness upgrade; if the cut returns, the rules past it (the round-5 check-in, Token discipline) are the
+   ones at risk. `hooks/skill-reload-after-compact.sh` stays as the fallback.
 9. **`--bare` "will become the default for `-p` in a future release"** (`headless.md:71`). Headless
    `claude -p` runs that rely on `~/.claude` (CLAUDE.md, skills, hooks, settings) would then stop
    loading it. Check the changelog on each upgrade; when it lands, pass what those runs need
